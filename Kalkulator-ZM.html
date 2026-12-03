@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b2024">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kalkulator ZM">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<style>html,body{margin:0}body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}</style>
+<title>Kalkulator Saintifik ZM</title>
+<style>
+/* Layout: one handheld calculator body centred on a dark desk; LCD on top, D-pad + function keys, then big number pad. Deliberately single (dark) theme. */
+:root{
+  color-scheme:dark;
+  --desk:#1b2024; --shell:#46525a; --shell-edge:#38434a; --fn:#2c353b; --fn-hi:#3a454c;
+  --num:#a7adb2; --num-hi:#bcc2c6; --red:#e3858d; --red-hi:#eb9ba2;
+  --lcd:#d4dccb; --lcd-2:#c3ccb8; --lcd-ink:#111; --lcd-dim:#5c6656;
+  --shift:#f0b437; --alpha:#e2493d; --txt:#f3f5f6; --muted:#9aa5ad;
+  --lcdfont:"Share Tech Mono","Roboto Mono","Droid Sans Mono","Courier New",ui-monospace,monospace;
+  --keyfont:"Barlow Semi Condensed","Roboto Condensed","Arial Narrow",Roboto,sans-serif;
+  --body:"IBM Plex Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--desk);color:var(--txt)}
+body{font-family:var(--body);padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right));padding-block:max(20px,env(safe-area-inset-top)) max(40px,env(safe-area-inset-bottom))}
+.calc{width:100%;max-width:420px;margin:0 auto;background:linear-gradient(180deg,var(--shell),var(--shell-edge));border-radius:26px;padding:14px 12px 18px;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+/* LCD */
+.bezel{background:#0c0f11;border-radius:14px 14px 22px 22px;padding:10px 10px 6px}
+.lcd{background:linear-gradient(170deg,var(--lcd),var(--lcd-2));border-radius:4px;height:118px;padding:4px 8px 6px;color:var(--lcd-ink);font-family:var(--lcdfont);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.ind{display:flex;gap:8px;font-size:10px;height:13px;letter-spacing:.04em;font-family:var(--keyfont);font-weight:700}
+.ind span{opacity:.12}
+.ind span.on{opacity:1}
+.ind .sp{flex:1}
+.expr{font-size:19px;white-space:nowrap;overflow:hidden;height:26px;line-height:26px;margin-top:2px}
+.expr .t{white-space:pre}
+.cur{display:inline-block;width:2px;height:20px;background:var(--lcd-ink);vertical-align:-3px;margin:0 -1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.cur{animation:none}}
+.res{margin-top:auto;text-align:right;font-size:38px;line-height:1.1;white-space:nowrap;overflow:hidden}
+.res sup{font-size:17px;vertical-align:top;line-height:1}
+.res .x10{font-size:20px}
+.res.msg{font-size:22px}
+.res.dim{color:var(--lcd-dim)}
+.menu{position:absolute;inset:16px 8px 6px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px;align-content:start;font-size:15px}
+.menu .ttl{grid-column:1/-1;font-size:12px;color:var(--lcd-dim)}
+.menu div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcd.off > *{visibility:hidden}
+.brand{font-family:var(--keyfont);font-weight:600;letter-spacing:.18em;font-size:11px;color:#c9d1d6;padding:6px 4px 0;display:flex;justify-content:space-between}
+.brand b{color:var(--shift);font-weight:700}
+/* keys */
+.top{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 6px;margin-top:12px}
+.fnrows{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 6px;margin-top:6px}
+.numrows{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 8px;margin-top:12px}
+.kc{display:flex;flex-direction:column;gap:1px;min-width:0}
+.lab{height:15px;display:flex;justify-content:space-between;align-items:flex-end;font-family:var(--keyfont);font-weight:600;font-size:11px;line-height:1;padding:0 1px;white-space:nowrap}
+.lab.c{justify-content:center}
+.lab .s{color:var(--shift)} .lab .a{color:var(--alpha)}
+.key{font-family:var(--keyfont);font-weight:600;border:0;cursor:pointer;color:var(--txt);border-radius:8px;width:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .05s}
+.key:active,.key.pressed{transform:translateY(1px) scale(.98);filter:brightness(1.15)}
+.key:focus-visible{outline:2px solid var(--shift);outline-offset:2px}
+.key.fn{background:linear-gradient(180deg,var(--fn-hi),var(--fn));height:34px;font-size:15px;box-shadow:0 2px 0 #1a2024,inset 0 1px 0 rgba(255,255,255,.08)}
+.key.num{background:linear-gradient(180deg,var(--num-hi),var(--num));height:46px;font-size:24px;font-weight:500;box-shadow:0 3px 0 #6f767b,inset 0 1px 0 rgba(255,255,255,.35);text-shadow:0 1px 1px rgba(0,0,0,.25)}
+.key.red{background:linear-gradient(180deg,var(--red-hi),var(--red));box-shadow:0 3px 0 #a5545b,inset 0 1px 0 rgba(255,255,255,.3)}
+.key.sm{font-size:13px}
+.key.lit{outline:2px solid var(--shift);outline-offset:1px}
+.key.lit.al{outline-color:var(--alpha)}
+.dpad{grid-column:4/7;grid-row:1/3;position:relative;background:radial-gradient(ellipse at 50% 40%,#d9dde0,#a9b0b5);border-radius:50%;min-height:86px;margin:6px 0 0;box-shadow:0 3px 0 #2a3237}
+.dpad button{position:absolute;border:0;background:transparent;color:#f7f9fa;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 1px rgba(0,0,0,.35);-webkit-tap-highlight-color:transparent}
+.dpad button:active{color:var(--shift)}
+.dpad button:focus-visible{outline:2px solid var(--shift)}
+.dpad .up{left:30%;right:30%;top:0;height:32%}
+.dpad .dn{left:30%;right:30%;bottom:0;height:32%}
+.dpad .lf{left:0;top:25%;bottom:25%;width:28%}
+.dpad .rt{right:0;top:25%;bottom:25%;width:28%}
+.dpad .ctr{position:absolute;left:31%;right:31%;top:33%;bottom:33%;border-radius:50%;background:linear-gradient(180deg,#4b565d,#363f45);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+/* help */
+.help{max-width:420px;margin:18px auto 0;font-size:13px;color:var(--muted);line-height:1.55}
+.help summary{cursor:pointer;color:var(--txt);font-weight:500;padding:6px 0}
+.help ul{padding-left:18px;margin:6px 0}
+.help b{color:var(--txt);font-weight:500}
+.help kbd{font-family:var(--lcdfont);background:var(--fn);border-radius:4px;padding:0 4px;color:var(--txt)}
+@media (max-width:400px){.key.fn{font-size:13px}.key.num{font-size:21px;height:42px}.lab{font-size:10px}.res{font-size:32px}}
+</style>
+
+</head>
+<body>
+<div class="calc" id="calc">
+  <div class="bezel">
+    <div class="lcd" id="lcd">
+      <div class="ind" id="ind"></div>
+      <div class="expr" id="expr"></div>
+      <div class="res" id="res">0</div>
+      <div class="menu" id="menu" hidden></div>
+    </div>
+    <div class="brand"><span><b>ZM</b> SCIENTIFIC</span><span>FALAK EDITION</span></div>
+  </div>
+  <div class="top" id="top"></div>
+  <div class="fnrows" id="fnrows"></div>
+  <div class="numrows" id="numrows"></div>
+</div>
+
+<details class="help" id="help">
+  <summary>Petunjuk singkat</summary>
+  <ul>
+    <li><b>SHIFT</b> (kuning) dan <b>ALPHA</b> (merah) mengaktifkan fungsi di atas tombol.</li>
+    <li><b>Derajat-menit-detik:</b> ketik <kbd>21</kbd> <kbd>°′″</kbd> <kbd>25</kbd> <kbd>°′″</kbd> <kbd>21,17</kbd> <kbd>°′″</kbd>. Setelah <kbd>=</kbd>, tekan <kbd>°′″</kbd> untuk melihat hasil dalam DMS, dan <kbd>SHIFT</kbd> <kbd>←</kbd> untuk kembali ke desimal.</li>
+    <li><b>Simpan ke variabel:</b> <kbd>SHIFT</kbd> <kbd>STO</kbd> lalu tombol huruf (A–F, X, Y, Z, M). Panggil kembali dengan <kbd>RCL</kbd> + huruf, atau pakai dalam rumus dengan <kbd>ALPHA</kbd> + huruf.</li>
+    <li><b>MODE</b>: 1 Deg, 2 Rad, 3 Gra. Tekan MODE lagi untuk Fix / Sci / Norm. <b>DRG</b> mengganti satuan sudut dengan cepat.</li>
+    <li><b>hyp</b> lalu sin/cos/tan untuk fungsi hiperbolik. <b>d/c</b> mengubah hasil menjadi pecahan, <b>ENG</b> menjadi notasi teknik.</li>
+    <li><b>Cara ketik sama seperti fx-570MS:</b> sin/cos/tan tidak membuka kurung otomatis dan perkalian boleh tanpa ×. Contoh arah kiblat: <kbd>SHIFT</kbd> <kbd>tan</kbd> <kbd>(</kbd> <kbd>tan</kbd> 21°25°21,17° <kbd>cos</kbd> <kbd>(−)</kbd> 7 <kbd>÷</kbd> <kbd>sin</kbd> 70°34°25,44° <kbd>−</kbd> <kbd>sin</kbd> <kbd>(−)</kbd> 7 <kbd>÷</kbd> <kbd>tan</kbd> 70°34°25,44° <kbd>)</kbd> <kbd>x⁻¹</kbd> <kbd>=</kbd></li>
+    <li>▲ ▼ menelusuri riwayat perhitungan, ◀ ▶ menyunting rumus terakhir.</li>
+    <li>Papan ketik juga bisa dipakai: angka, <kbd>+ − * / ^ ( )</kbd>, <kbd>Enter</kbd>, <kbd>Backspace</kbd>, <kbd>Esc</kbd>, tanda panah.</li>
+  </ul>
+</details>
+
+<script>
+/* ---------- state ---------- */
+const LETTERS=["A","B","C","D","E","F","X","Y","Z","M"];
+const S={tokens:[],cursor:0,shift:false,alpha:false,hyp:false,sto:false,rcl:false,
+  angle:"DEG",disp:"Norm",dispN:2,norm:1,sep:",",
+  ans:0,vars:Object.fromEntries(LETTERS.map(l=>[l,0])),
+  showRes:false,res:null,err:null,msg:null,note:null,menu:null,off:false,hist:[],hIdx:0};
+try{const p=JSON.parse(localStorage.getItem("zmcalc")||"null");if(p){Object.assign(S.vars,p.vars||{});["ans","angle","disp","dispN","norm","sep"].forEach(k=>{if(p[k]!==undefined)S[k]=p[k]})}}catch(e){}
+function save(){try{localStorage.setItem("zmcalc",JSON.stringify({vars:S.vars,ans:S.ans,angle:S.angle,disp:S.disp,dispN:S.dispN,norm:S.norm,sep:S.sep}))}catch(e){}}
+
+/* ---------- tokens ---------- */
+const FN={sin:"sin ",cos:"cos ",tan:"tan ",asin:"sin⁻¹ ",acos:"cos⁻¹ ",atan:"tan⁻¹ ",
+  sinh:"sinh ",cosh:"cosh ",tanh:"tanh ",asinh:"sinh⁻¹ ",acosh:"cosh⁻¹ ",atanh:"tanh⁻¹ ",
+  log:"log ",ln:"ln ",sqrt:"√",cbrt:"∛",p10:"10^",pe:"e^",abs:"Abs "};
+const POST={sq:"²",cube:"³",inv:"⁻¹",fact:"!",pct:"%"};
+const OPS={"+":"+","-":"−","*":"×","/":"÷",nCr:"C",nPr:"P",mod:" mod "};
+const CONSTS=[["c",299792458,"c  laju cahaya"],["g",9.80665,"g  gravitasi"],["G",6.6743e-11,"G  gravitasi umum"],["h",6.62607015e-34,"h  Planck"],["e⁻",1.602176634e-19,"e  muatan elektron"],["Nᴀ",6.02214076e23,"Nᴀ Avogadro"],["k",1.380649e-23,"k  Boltzmann"],["R",8.314462618,"R  gas ideal"],["AU",149597870700,"AU satuan astronomi (m)"]];
+const CONVS=[["in▸cm",x=>x*2.54],["cm▸in",x=>x/2.54],["ft▸m",x=>x*0.3048],["m▸ft",x=>x/0.3048],["mil▸km",x=>x*1.609344],["km▸mil",x=>x/1.609344],["°F▸°C",x=>(x-32)*5/9],["°C▸°F",x=>x*9/5+32],["kg▸lb",x=>x/0.45359237]];
+const UNITS={D:"ᴰ",R:"ʳ",G:"ᴳ"};
+function disp(t){switch(t.k){
+  case"dig":return t.v==="."?S.sep:t.v; case"op":return OPS[t.v]; case"func":return FN[t.v];
+  case"pow":return"^"; case"xroot":return"ˣ√"; case"post":return POST[t.v]; case"pre":return t.d;
+  case"unit":return UNITS[t.v]; case"conv":return" "+CONVS[t.v][0]; case"neg":return"-"; case"exp":return"ᴇ";
+  case"dms":return"°"; case"const":return t.d; case"var":return t.v; case"ans":return"Ans"; case"ran":return"Ran#";
+  case"lp":return"("; case"rp":return")";}return"?"}
+
+/* ---------- evaluator ---------- */
+class CErr extends Error{}
+const SE=()=>{throw new CErr("Syntax ERROR")}, ME=()=>{throw new CErr("Math ERROR")};
+const toR=x=>S.angle==="DEG"?x*Math.PI/180:S.angle==="GRA"?x*Math.PI/200:x;
+const fromR=x=>S.angle==="DEG"?x*180/Math.PI:S.angle==="GRA"?x*200/Math.PI:x;
+const snap=v=>Math.abs(v)<1e-15?0:v;
+function fn(n,a){switch(n){
+  case"sin":return snap(Math.sin(toR(a))); case"cos":return snap(Math.cos(toR(a)));
+  case"tan":{const c=Math.cos(toR(a));if(Math.abs(c)<1e-15)ME();return snap(Math.sin(toR(a))/c)}
+  case"asin":if(Math.abs(a)>1)ME();return fromR(Math.asin(a)); case"acos":if(Math.abs(a)>1)ME();return fromR(Math.acos(a));
+  case"atan":return fromR(Math.atan(a));
+  case"sinh":return Math.sinh(a); case"cosh":return Math.cosh(a); case"tanh":return Math.tanh(a);
+  case"asinh":return Math.asinh(a); case"acosh":if(a<1)ME();return Math.acosh(a); case"atanh":if(Math.abs(a)>=1)ME();return Math.atanh(a);
+  case"log":if(a<=0)ME();return Math.log10(a); case"ln":if(a<=0)ME();return Math.log(a);
+  case"sqrt":if(a<0)ME();return Math.sqrt(a); case"cbrt":return Math.cbrt(a);
+  case"p10":return Math.pow(10,a); case"pe":return Math.exp(a); case"abs":return Math.abs(a);}SE()}
+function post(n,v){switch(n){
+  case"sq":return v*v; case"cube":return v*v*v; case"inv":if(v===0)ME();return 1/v; case"pct":return v/100;
+  case"fact":{if(v<0||v>69||v!==Math.floor(v))ME();let r=1;for(let i=2;i<=v;i++)r*=i;return r}}}
+function powf(b,e){if(b<0&&e!==Math.floor(e)){const q=1/e;if(Math.abs(q-Math.round(q))<1e-12&&Math.round(q)%2!==0)return-Math.pow(-b,e);ME()}if(b===0&&e<0)ME();return Math.pow(b,e)}
+function rootf(n,x){if(n===0)ME();if(x<0){if(n===Math.floor(n)&&n%2!==0)return-Math.pow(-x,1/n);ME()}return Math.pow(x,1/n)}
+function comb(o,n,r){if(n<0||r<0||n!==Math.floor(n)||r!==Math.floor(r)||r>n)ME();let v=1;if(o==="nPr"){for(let i=0;i<r;i++)v*=n-i;return v}
+  r=Math.min(r,n-r);for(let i=1;i<=r;i++)v=v*(n-r+i)/i;return Math.round(v)}
+function evaluate(T){
+  let i=0;const pk=()=>T[i];const is=(k,v)=>T[i]&&T[i].k===k&&(v===undefined||T[i].v===v);
+  const starts=()=>T[i]&&["dig","exp","const","var","ans","ran","lp","func"].includes(T[i].k);
+  function num(){let s="";while(is("dig")){s+=T[i].v;i++}if(s===""||s==="."||s.split(".").length>2)SE();return parseFloat(s)}
+  function primary(){
+    const t=pk();if(!t)SE();
+    if(t.k==="dig"||t.k==="exp"){
+      let v=t.k==="dig"?num():1;
+      if(is("exp")){i++;let sg=1;if(is("neg")||is("op","-")){sg=-1;i++}else if(is("op","+"))i++;v*=Math.pow(10,sg*num())}
+      if(is("dms")){i++;if(is("dig")){v+=num()/60;if(is("dms"))i++;if(is("dig")){v+=num()/3600;if(is("dms"))i++}}}
+      return v}
+    i++;
+    switch(t.k){
+      case"const":return t.v; case"var":return S.vars[t.v]||0; case"ans":return S.ans;
+      case"ran":return Math.floor(Math.random()*1000)/1000;
+      case"lp":{const v=expr();if(is("rp"))i++;return v}}
+    i--;SE()}
+  function postfix(v){for(;;){const t=pk();if(!t)return v;
+    if(t.k==="post"){i++;v=post(t.v,v)}else if(t.k==="pre"){i++;v*=t.v}
+    else if(t.k==="unit"){i++;v=fromR(t.v==="D"?v*Math.PI/180:t.v==="G"?v*Math.PI/200:v)}
+    else if(t.k==="conv"){i++;v=CONVS[t.v][1](v)}
+    else if(t.k==="dms"&&i>0){i++}
+    else return v}}
+  /* urutan prioritas gaya fx-570MS: fungsi tipe A (x², x⁻¹, !, °′″) > pangkat/akar > fungsi tipe B (sin, cos, log, √, (−)) > perkalian tersirat > nCr/nPr > × ÷ > + − */
+  function powArg(){if(is("neg")){i++;return-powArg()}if(is("func"))return unary();return postfix(primary())}
+  function power(){let b=postfix(primary());while(is("pow")||is("xroot")){const k=pk().k;i++;const e=powArg();b=postfix(k==="pow"?powf(b,e):rootf(b,e))}return b}
+  function unary(){if(is("neg")||is("op","-")){i++;return-unary()}if(is("op","+")){i++;return unary()}
+    if(is("func")){const t=pk();i++;return fn(t.v,unary())}return power()}
+  function implicit(){let v=unary();while(starts())v*=unary();return v}
+  function perm(){let v=implicit();while(is("op","nCr")||is("op","nPr")){const o=pk().v;i++;v=comb(o,v,implicit())}return v}
+  function muldiv(){let v=perm();for(;;){
+    if(is("op","*")||is("op","/")||is("op","mod")){const o=pk().v;i++;const r=perm();
+      if(o==="*")v*=r;else{if(r===0)ME();v=o==="/"?v/r:v-r*Math.floor(v/r)}}
+    else return v}}
+  function expr(){let v=muldiv();while(is("op","+")||is("op","-")){const o=pk().v;i++;const r=muldiv();v=o==="+"?v+r:v-r}return v}
+  if(!T.length)SE();const v=expr();if(i<T.length)SE();if(!isFinite(v)||isNaN(v))ME();
+  return parseFloat(v.toPrecision(15))}
+
+/* ---------- formatting ---------- */
+function strip(s){return s.includes(".")?s.replace(/0+$/,"").replace(/\.$/,""):s}
+function fixedSig(v,sig){if(v===0)return"0";const e=Math.floor(Math.log10(Math.abs(v)));const d=Math.max(0,Math.min(20,sig-1-e));return strip(v.toFixed(d))}
+function sci(v,sig){let[m,e]=v.toExponential(sig-1).split("e");return{m,e:+e}}
+function format(r){
+  const v=r.v;const out=(m,e=null)=>({m:m.replace(".",S.sep),e});
+  if(r.fmt==="dms"&&Math.abs(v)<1e7){const n=v<0;let a=Math.abs(v);let d=Math.floor(a),mf=(a-d)*60,m=Math.floor(mf),s=Math.round((mf-m)*6000)/100;
+    if(s>=60){s=0;m++}if(m>=60){m=0;d++}return out(`${n?"-":""}${d}°${m}′${strip(s.toFixed(2))}″`)}
+  if(r.fmt==="frac"||r.fmt==="mixed"){const f=toFrac(v);if(f){const[h,k]=f;if(k===1)return out(String(h));
+    if(r.fmt==="mixed"&&Math.abs(h)>k){const w=Math.trunc(h/k),rem=Math.abs(h%k);return out(`${w}⌟${rem}⌟${k}`)}return out(`${h}⌟${k}`)}}
+  if(r.fmt==="eng"){if(v===0)return out("0");const m=v/Math.pow(10,r.engE);return out(fixedSig(parseFloat(m.toPrecision(10)),10),r.engE)}
+  if(S.disp==="Fix"){if(Math.abs(v)>=1e10){const x=sci(v,10);return out(strip(x.m),x.e)}return out(v.toFixed(S.dispN))}
+  if(S.disp==="Sci"){const x=sci(v,S.dispN||10);return out(x.m,x.e)}
+  if(v===0)return out("0");const a=Math.abs(v),lo=S.norm===1?1e-2:1e-9;
+  if(a>=1e10||a<lo){const x=sci(v,10);return out(strip(x.m),x.e)}
+  return out(fixedSig(v,10))}
+function toFrac(v){if(!isFinite(v))return null;const sg=v<0?-1:1;let x=Math.abs(v);let h0=0,h1=1,k0=1,k1=0,b=x;
+  for(let n=0;n<40;n++){const a=Math.floor(b);const h2=a*h1+h0,k2=a*k1+k0;if(k2>1e6)break;h0=h1;h1=h2;k0=k1;k1=k2;
+    if(Math.abs(x-h1/k1)<1e-10*Math.max(1,x))return[sg*h1,k1];b=1/(b-a);if(!isFinite(b))break}
+  return null}
+
+/* ---------- actions ---------- */
+const CHAIN=["op","pow","xroot","post","pre","unit","conv"];
+function ins(t){
+  S.err=null;S.msg=null;
+  if(S.showRes){S.tokens=CHAIN.includes(t.k)?[{k:"ans"}]:[];S.showRes=false;S.note=null;S.cursor=S.tokens.length}
+  S.tokens.splice(S.cursor,0,t);S.cursor++}
+function calc(){
+  if(!S.tokens.length)return;
+  try{const v=evaluate(S.tokens);S.ans=v;S.res={v,fmt:"norm"};S.showRes=true;S.err=null;S.note=null;
+    const last=S.hist[S.hist.length-1];const key=JSON.stringify(S.tokens);
+    if(!last||JSON.stringify(last.t)!==key)S.hist.push({t:S.tokens.map(x=>({...x})),v});
+    if(S.hist.length>50)S.hist.shift();S.hIdx=S.hist.length;save()}
+  catch(e){if(e instanceof CErr){S.err=e.message;S.showRes=false}else throw e}}
+function valueNow(){if(!S.showRes&&S.tokens.length){const v=evaluate(S.tokens);return v}return S.ans}
+function memAdd(sg){try{const fromExpr=!S.showRes&&S.tokens.length;const v=valueNow();S.vars.M=parseFloat((S.vars.M+sg*v).toPrecision(15));S.ans=v;
+  S.res={v,fmt:"norm"};S.showRes=true;if(!fromExpr)S.note=sg>0?"M+":"M−";save()}catch(e){if(e instanceof CErr)S.err=e.message;else throw e}}
+function clearAll(){S.tokens=[];S.cursor=0;S.showRes=false;S.err=null;S.msg=null;S.note=null;S.menu=null;S.hyp=false;S.sto=S.rcl=false;S.res=null}
+function resFmt(f){if(!S.showRes||!S.res)return;S.res.fmt=f}
+function eng(dir){if(!S.showRes||!S.res)return;const r=S.res;
+  if(r.fmt!=="eng"){r.fmt="eng";r.engE=r.v===0?0:Math.floor(Math.floor(Math.log10(Math.abs(r.v)))/3)*3}else r.engE+=dir*3}
+function hist(d){if(!S.hist.length)return;S.hIdx=Math.max(0,Math.min(S.hist.length-1,S.hIdx+d));const h=S.hist[S.hIdx];
+  S.tokens=h.t.map(x=>({...x}));S.cursor=S.tokens.length;S.res={v:h.v,fmt:"norm"};S.showRes=true;S.err=null;S.note=null}
+function arrow(dir){
+  if(S.menu){return}
+  if(dir==="up")return hist(-1);if(dir==="dn")return hist(1);
+  if(S.err||S.showRes){S.err=null;S.showRes=false;S.note=null;S.cursor=dir==="lf"?S.tokens.length:0;return}
+  S.cursor=Math.max(0,Math.min(S.tokens.length,S.cursor+(dir==="lf"?-1:1)))}
+function del(){S.err=null;if(S.showRes){S.showRes=false;S.note=null;S.cursor=S.tokens.length;return}
+  if(S.cursor>0){S.tokens.splice(S.cursor-1,1);S.cursor--}}
+
+/* ---------- menus ---------- */
+function digitMenu(title,fn){return{title,items:[],digit:fn}}
+const MENUS={
+  mode1:()=>({title:"MODE  satuan sudut",items:[["Deg",()=>S.angle="DEG"],["Rad",()=>S.angle="RAD"],["Gra",()=>S.angle="GRA"]],next:"mode2"}),
+  mode2:()=>({title:"MODE  tampilan",items:[["Fix",()=>open("fix")],["Sci",()=>open("sci")],["Norm",()=>open("norm")]],next:"mode1"}),
+  fix:()=>digitMenu("Fix 0~9 ?",d=>{S.disp="Fix";S.dispN=d}),
+  sci:()=>digitMenu("Sci 0~9 ?  (0 = 10 digit)",d=>{S.disp="Sci";S.dispN=d||10}),
+  norm:()=>({title:"Norm 1~2 ?",items:[["Norm1",()=>{S.disp="Norm";S.norm=1}],["Norm2",()=>{S.disp="Norm";S.norm=2}]]}),
+  clr:()=>({title:"CLR  hapus",items:[["Mcl",()=>{LETTERS.forEach(l=>S.vars[l]=0);S.ans=0;S.msg="Memori dihapus"}],["Mode",()=>{S.angle="DEG";S.disp="Norm";S.norm=1;S.msg="Mode direset"}],["All",()=>{LETTERS.forEach(l=>S.vars[l]=0);S.ans=0;S.angle="DEG";S.disp="Norm";S.norm=1;S.hist=[];S.msg="Semua direset"}]]}),
+  const:()=>({title:"CONST  pilih 1~9",items:CONSTS.map(c=>[c[0],()=>ins({k:"const",v:c[1],d:c[0]})]),wide:CONSTS.map(c=>c[2])}),
+  conv:()=>({title:"CONV  pilih 1~9",items:CONVS.map((c,ix)=>[c[0],()=>ins({k:"conv",v:ix})])}),
+  drg:()=>({title:"DRG▸  satuan masukan",items:[["°  (Deg)",()=>ins({k:"unit",v:"D"})],["r  (Rad)",()=>ins({k:"unit",v:"R"})],["g  (Gra)",()=>ins({k:"unit",v:"G"})]]}),
+  opt:()=>({title:"OPT  pemisah desimal",items:[["Koma  ,",()=>S.sep=","],["Titik  .",()=>S.sep="."],["Hapus riwayat",()=>{S.hist=[];S.hIdx=0;S.msg="Riwayat dihapus"}]]})
+};
+function open(name){S.menu={...MENUS[name](),name}}
+function menuKey(id){
+  const m=S.menu;
+  if(id==="ac"){S.menu=null;return}
+  if(id==="mode"&&m.next){open(m.next);return}
+  const d=/^n(\d)$/.exec(id);if(!d)return;
+  const k=+d[1];
+  if(m.digit){S.menu=null;m.digit(k);save();return}
+  const it=m.items[k-1];if(!it)return;S.menu=null;it[1]();save()}
+
+/* ---------- key map ---------- */
+const AL={neg:"A",eng:"B",hyp:"C",sin:"D",cos:"E",tan:"F",dms:"X",lp:"Y",rp:"Z",mp:"M"};
+const PREF={n7:["M",1e6],n8:["G",1e9],n9:["T",1e12],n4:["μ",1e-6],n5:["m",1e-3],n6:["k",1e3],n1:["f",1e-15],n2:["p",1e-12],n3:["n",1e-9]};
+const trig=(n,sh)=>{const h=S.hyp;S.hyp=false;ins({k:"func",v:(sh?"a":"")+n+(h?"h":"")})};
+const NORMAL={
+  dc:()=>{if(S.showRes&&S.res){S.res.fmt=S.res.fmt==="frac"?(Math.abs(S.res.v)>1?"mixed":"norm"):S.res.fmt==="mixed"?"norm":"frac"}},
+  sqrt:()=>ins({k:"func",v:"sqrt"}),sq:()=>ins({k:"post",v:"sq"}),pow:()=>ins({k:"pow"}),
+  log:()=>ins({k:"func",v:"log"}),ln:()=>ins({k:"func",v:"ln"}),inv:()=>ins({k:"post",v:"inv"}),
+  neg:()=>ins({k:"neg"}),eng:()=>eng(1),hyp:()=>{S.hyp=!S.hyp},
+  sin:()=>trig("sin",0),cos:()=>trig("cos",0),tan:()=>trig("tan",0),
+  rcl:()=>{S.rcl=true;S.sto=false},
+  dms:()=>{if(S.showRes&&S.res)S.res.fmt=S.res.fmt==="dms"?"norm":"dms";else ins({k:"dms"})},
+  lp:()=>ins({k:"lp"}),rp:()=>ins({k:"rp"}),abs:()=>ins({k:"func",v:"abs"}),mp:()=>memAdd(1),
+  del,ac:clearAll,mul:()=>ins({k:"op",v:"*"}),div:()=>ins({k:"op",v:"/"}),add:()=>ins({k:"op",v:"+"}),sub:()=>ins({k:"op",v:"-"}),
+  dot:()=>ins({k:"dig",v:"."}),exp:()=>ins({k:"exp"}),ans:()=>ins({k:"ans"}),eq:calc,
+  mode:()=>open("mode1"),const:()=>open("const"),
+  drg:()=>{S.angle={DEG:"RAD",RAD:"GRA",GRA:"DEG"}[S.angle];save()},
+};
+for(let d=0;d<10;d++)NORMAL["n"+d]=()=>ins({k:"dig",v:String(d)});
+const SHIFT={
+  mode:()=>open("clr"),const:()=>open("conv"),inv:()=>ins({k:"post",v:"fact"}),
+  sqrt:()=>ins({k:"func",v:"cbrt"}),sq:()=>ins({k:"post",v:"cube"}),pow:()=>ins({k:"xroot"}),
+  log:()=>ins({k:"func",v:"p10"}),ln:()=>ins({k:"func",v:"pe"}),eng:()=>eng(-1),
+  sin:()=>trig("sin",1),cos:()=>trig("cos",1),tan:()=>trig("tan",1),
+  rcl:()=>{S.sto=true;S.rcl=false},dms:()=>resFmt("norm"),abs:()=>open("fix"),mp:()=>memAdd(-1),
+  del:()=>open("opt"),ac:()=>{clearAll();S.off=true},mul:()=>ins({k:"op",v:"nCr"}),div:()=>ins({k:"op",v:"nPr"}),
+  n0:()=>ins({k:"ran"}),dot:()=>ins({k:"const",v:Math.PI,d:"π"}),exp:()=>ins({k:"op",v:"mod"}),ans:()=>open("drg"),eq:()=>ins({k:"post",v:"pct"}),
+};
+for(const[id,[d,f]]of Object.entries(PREF))SHIFT[id]=()=>ins({k:"pre",v:f,d});
+
+function press(id){
+  if(S.off){if(id==="ac"){S.off=false;clearAll()}return render()}
+  if(id==="shift"){S.shift=!S.shift;S.alpha=false;return render()}
+  if(id==="alpha"){S.alpha=!S.alpha;S.shift=false;return render()}
+  if(["up","dn","lf","rt"].includes(id)){arrow(id);return render()}
+  if(S.menu){menuKey(id);S.shift=S.alpha=false;return render()}
+  if(S.sto||S.rcl){
+    const L=AL[id];
+    if(L){try{if(S.sto){const v=valueNow();S.vars[L]=v;S.ans=v;S.note=`→${L}`}else{const v=S.vars[L];S.ans=v;S.note=`${L}=`}
+        S.res={v:S.ans,fmt:"norm"};S.showRes=true;S.err=null;save()}catch(e){if(e instanceof CErr)S.err=e.message;else throw e}}
+    S.sto=S.rcl=false;S.shift=S.alpha=false;if(L)return render();
+    if(id==="ac"){clearAll();return render()}
+  }
+  if(S.alpha){S.alpha=false;if(AL[id]){ins({k:"var",v:AL[id]});return render()}}
+  if(S.shift){S.shift=false;if(SHIFT[id]){SHIFT[id]();return render()}}
+  const f=NORMAL[id];if(f)f();render()}
+
+/* ---------- render ---------- */
+const $=id=>document.getElementById(id);
+function render(){
+  const lcd=$("lcd");lcd.classList.toggle("off",S.off);
+  const ind=[["S",S.shift],["A",S.alpha],["M",S.vars.M!==0],["STO",S.sto],["RCL",S.rcl],["hyp",S.hyp]];
+  $("ind").innerHTML=ind.map(([t,on])=>`<span class="${on?"on":""}">${t}</span>`).join("")+
+    `<span class="sp"></span><span class="on">${S.angle}</span><span class="on">${S.disp==="Norm"?"Norm"+S.norm:S.disp+" "+S.dispN}</span>`;
+  const ex=$("expr");
+  const showCur=!S.showRes&&!S.menu&&!S.off;
+  let h="";S.tokens.forEach((t,ix)=>{if(showCur&&ix===S.cursor)h+='<span class="cur"></span>';h+=`<span class="t">${esc(disp(t))}</span>`});
+  if(showCur&&S.cursor===S.tokens.length)h+='<span class="cur"></span>';
+  if(S.note)h+=`<span class="t">${esc(" "+S.note)}</span>`;
+  ex.innerHTML=h;
+  const cur=ex.querySelector(".cur");
+  if(cur){const x=cur.offsetLeft;if(x-ex.scrollLeft>ex.clientWidth-8)ex.scrollLeft=x-ex.clientWidth+16;else if(x<ex.scrollLeft)ex.scrollLeft=Math.max(0,x-16)}else ex.scrollLeft=0;
+  const r=$("res");r.className="res";
+  if(S.err){r.classList.add("msg");r.textContent=S.err}
+  else if(S.msg){r.classList.add("msg");r.textContent=S.msg}
+  else if(S.res){const f=format(S.res);if(!S.showRes)r.classList.add("dim");r.innerHTML=esc(f.m)+(f.e!==null?`<span class="x10">×10</span><sup>${f.e}</sup>`:"")}
+  else r.textContent="0";
+  if(r.scrollWidth>r.clientWidth){r.style.fontSize="";const ratio=r.clientWidth/r.scrollWidth;r.style.fontSize=Math.max(16,Math.floor(parseFloat(getComputedStyle(r).fontSize)*ratio))+"px"}else r.style.fontSize="";
+  const m=$("menu");
+  if(S.menu){m.hidden=false;ex.style.visibility=r.style.visibility="hidden";
+    const it=S.menu.items.map((x,ix)=>`<div>${ix+1}:${esc(x[0])}</div>`).join("");
+    m.innerHTML=`<div class="ttl">${esc(S.menu.title)}${S.menu.next?" · MODE: halaman lain":""}</div>`+(S.menu.digit?`<div style="grid-column:1/-1;font-size:22px">${esc(S.menu.title.split(" ")[0])} ?</div>`:it)}
+  else{m.hidden=true;ex.style.visibility=r.style.visibility=""}
+  document.querySelector('[data-id="shift"]').classList.toggle("lit",S.shift);
+  const a=document.querySelector('[data-id="alpha"]');a.classList.toggle("lit",S.alpha);a.classList.add("al");
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- build keypad ---------- */
+const K=(id,label,sh,al,cls="fn")=>({id,label,sh,al,cls});
+const TOP=[K("shift","SHIFT"),K("alpha","ALPHA"),K("drg","DRG"),K("mode","MODE","CLR"),K("const","CONST","CONV"),K("inv","x⁻¹","x!")];
+const FNR=[
+  K("dc","d/c"),K("sqrt","√","∛"),K("sq","x²","x³"),K("pow","^","ˣ√"),K("log","log","10ˣ"),K("ln","ln","eˣ"),
+  K("neg","(−)",null,"A"),K("eng","ENG","←",'B'),K("hyp","hyp",null,"C"),K("sin","sin","sin⁻¹","D"),K("cos","cos","cos⁻¹","E"),K("tan","tan","tan⁻¹","F"),
+  K("rcl","RCL","STO"),K("dms","°′″","←","X"),K("lp","(",null,"Y"),K("rp",")",null,"Z"),K("abs","Abs","FIX"),K("mp","M+","M−","M")];
+const NUM=[
+  K("n7","7","M",null,"num"),K("n8","8","G",null,"num"),K("n9","9","T",null,"num"),K("del","DEL","OPT",null,"num red"),K("ac","AC","OFF",null,"num red"),
+  K("n4","4","μ",null,"num"),K("n5","5","m",null,"num"),K("n6","6","k",null,"num"),K("mul","×","nCr",null,"num"),K("div","÷","nPr",null,"num"),
+  K("n1","1","f",null,"num"),K("n2","2","p",null,"num"),K("n3","3","n",null,"num"),K("add","+",null,null,"num"),K("sub","−",null,null,"num"),
+  K("n0","0","Ran#",null,"num"),K("dot",",","π",null,"num"),K("exp","EXP","mod",null,"num sm"),K("ans","ANS","DRG▸",null,"num sm"),K("eq","=","%",null,"num")];
+const KEYTITLE={};
+function cell(k){const lab=k.sh&&k.al?`<div class="lab"><span class="s">${k.sh}</span><span class="a">${k.al}</span></div>`:
+  `<div class="lab c">${k.sh?`<span class="s">${k.sh}</span>`:k.al?`<span class="a">${k.al}</span>`:""}</div>`;
+  return`<div class="kc">${lab}<button type="button" class="key ${k.cls}${k.id==="exp"||k.id==="ans"?" sm":""}" data-id="${k.id}" aria-label="${k.label}">${k.label}</button></div>`}
+$("top").innerHTML=TOP.slice(0,3).map(cell).join("")+
+  `<div class="dpad"><button type="button" class="up" data-id="up" aria-label="Atas">▲</button><button type="button" class="dn" data-id="dn" aria-label="Bawah">▼</button><button type="button" class="lf" data-id="lf" aria-label="Kiri">◀</button><button type="button" class="rt" data-id="rt" aria-label="Kanan">▶</button><span class="ctr"></span></div>`+
+  TOP.slice(3).map(cell).join("");
+$("fnrows").innerHTML=FNR.map(cell).join("");
+$("numrows").innerHTML=NUM.map(cell).join("");
+document.getElementById("calc").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(b)press(b.dataset.id)});
+
+/* ---------- keyboard ---------- */
+const KB={"+":"add","-":"sub","*":"mul","x":"mul","/":"div","^":"pow","(":"lp",")":"rp",".":"dot",",":"dot","Enter":"eq","=":"eq",
+  "Backspace":"del","Delete":"del","Escape":"ac","ArrowLeft":"lf","ArrowRight":"rt","ArrowUp":"up","ArrowDown":"dn","!":"FACT","%":"PCT"};
+document.addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.target.closest&&e.target.closest("summary"))return;
+  let id=/^\d$/.test(e.key)?"n"+e.key:KB[e.key];if(!id)return;e.preventDefault();
+  if(id==="FACT"){S.shift=true;id="inv"}else if(id==="PCT"){S.shift=true;id="eq"}
+  const b=document.querySelector(`[data-id="${id}"]`);if(b){b.classList.add("pressed");setTimeout(()=>b.classList.remove("pressed"),90)}
+  press(id)});
+render();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+
+</body>
+</html>

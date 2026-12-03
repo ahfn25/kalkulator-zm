@@ -1,0 +1,16 @@
+{
+  "id": "./Kalkulator-ZM.html",
+  "name": "Kalkulator Saintifik ZM",
+  "short_name": "Kalkulator ZM",
+  "description": "Kalkulator saintifik ZM yang dapat digunakan tanpa internet.",
+  "lang": "id",
+  "start_url": "./Kalkulator-ZM.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b2024",
+  "theme_color": "#1b2024",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
