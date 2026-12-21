@@ -17,3 +17,21 @@ Kalkulator saintifik berbahasa Indonesia dengan cara ketik seperti fx-570MS. Bis
 ![CSS](https://img.shields.io/badge/CSS-663399?style=for-the-badge&logo=css&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 ![PWA](https://img.shields.io/badge/PWA-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)
+
+# Tutorial Install
+📲 Cara Pasang Kalkulator Saintifik ZM
+Alamat: https://ahfn25.github.io/kalkulator-zm/
+
+Android (Chrome)
+Buka alamat di atas lewat Chrome.
+Ketuk menu ⋮ di kanan atas.
+Pilih Tambahkan ke layar utama atau Instal aplikasi.
+Ketuk Instal.
+Buka Kalkulator ZM dari layar utama.
+
+iPhone / iPad (Safari)
+Buka alamat di atas lewat Safari.
+Ketuk tombol Bagikan (kotak dengan panah ke atas). Di iOS terbaru, tombol ini bisa berada di dalam menu •••.
+Gulir, lalu pilih Tambah ke Layar Utama.
+Jika ada pilihan Buka sebagai App Web, aktifkan.
+Ketuk Tambah.
